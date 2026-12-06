@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8C1F28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="礼金记账单">
+<meta name="format-detection" content="telephone=no">
+<title>礼金记账单</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+<style>
+  :root{
+    --red:#8C1F28; --red2:#B03A3A; --red3:#C4564F;
+    --bg:#F5EFEA; --card:#FFFFFF;
+    --ink:#241F1C; --muted:#8E857E; --line:#EFE4DC;
+    --green:#2F7A5C; --amber:#B4761F;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5;
+    max-width:520px; margin:0 auto; min-height:100vh; position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+  input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+
+  /* ===== 顶栏 ===== */
+  .appbar{
+    position:sticky; top:0; z-index:30;
+    background:linear-gradient(135deg,#8C1F28 0%,#A32C2C 100%);
+    color:#fff; padding:14px 18px 12px;
+    display:flex; align-items:baseline; justify-content:center;
+    box-shadow:0 2px 12px rgba(140,31,40,.18);
+  }
+  .appbar h1{font-size:21px;margin:0;font-weight:600;letter-spacing:1px;text-align:center}
+
+  /* ===== 总览 hero ===== */
+  .hero{
+    margin:14px 14px 10px; padding:14px 16px 12px; border-radius:var(--radius);
+    background:linear-gradient(150deg,#8C1F28,#B03A3A 70%,#C4564F);
+    color:#fff; box-shadow:0 8px 20px rgba(140,31,40,.22); position:relative; overflow:hidden;
+  }
+  .hero::after{
+    content:""; position:absolute; right:-30px; top:-30px; width:140px; height:140px;
+    border-radius:50%; background:rgba(255,255,255,.07);
+  }
+  .hero .lab{font-size:11px;opacity:.82;letter-spacing:.5px;white-space:nowrap}
+  .hero .val{font-size:22px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin:2px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hero .h2col{display:flex;align-items:flex-start;gap:8px}
+  .hero .hcol{flex:1;min-width:0;text-align:center}
+  .hero .hdiv{width:1px;align-self:stretch;background:rgba(255,255,255,.24);margin:2px 0}
+
+  /* ===== 工具条 ===== */
+  .tools{padding:2px 14px 8px}
+  .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:9px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .search input{border:0;outline:0;flex:1;background:transparent;font-size:14px}
+  .search svg{opacity:.4}
+  .chips{display:flex;gap:8px;padding:10px 0 2px;width:100%}
+  .chip{
+    flex:1 1 0;min-width:0;text-align:center;
+    padding:8px 4px;border-radius:99px;background:#fff;color:#6B625C;
+    font-size:13px;border:1px solid var(--line);transition:.15s;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .chip.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 3px 10px rgba(140,31,40,.22)}
+  .sortline{display:flex;justify-content:space-between;align-items:center;padding:8px 2px 0;font-size:12px;color:var(--muted)}
+  .sortline button{color:var(--red2);font-size:12px;font-weight:600}
+
+  /* ===== 记录列表 ===== */
+  .list{padding:8px 14px 110px;display:flex;flex-direction:column;gap:9px}
+  .rec{
+    background:var(--card); border-radius:14px; padding:13px 14px;
+    display:flex; align-items:center; gap:12px;
+    box-shadow:0 1px 3px rgba(60,40,30,.05); border:1px solid rgba(239,228,220,.9);
+    transition:transform .12s;
+  }
+  .rec:active{transform:scale(.985)}
+  .rec .ava{
+    width:38px;height:38px;border-radius:11px;flex:0 0 38px;
+    display:flex;align-items:center;justify-content:center;
+    background:#FBEFE9;color:var(--red);font-weight:600;font-size:15px;letter-spacing:0;
+  }
+  .rec .ava.st-done{background:#EAF4EE;color:#2F7A5C}
+  .rec .ava.st-pend{background:#FDF2E3;color:#B4761F}
+  .rec .ava.st-debt{background:#FDE7E5;color:#B42318}
+  .rec .ava.st-part{background:#F1EEFB;color:#5B4EA8}
+  .rec .mid{flex:1;min-width:0}
+  .rec .name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .rec .meta{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec .right{text-align:right;flex:0 0 auto}
+  .rec .amt{font-size:17px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+  .rec .amt.big{font-size:19px;font-weight:800;letter-spacing:-.3px}
+  .rec .amt.green{color:#2F7A5C}
+  .rec .amt.debt{color:#B42318}
+  .rec.debt{background:linear-gradient(90deg,#FFF6F5 0%,#fff 45%);border-color:#F3C7C2;position:relative;overflow:hidden}
+  .rec.debt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#B42318,#E0524A)}
+  .rec.debt .ava{background:#FDE7E5;color:#B42318}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:48px 20px}
+
+  /* ===== 底部标签栏（明细 | 统计 | 新增 | 设置） ===== */
+  .tabbar{
+    position:fixed; bottom:0; left:0; right:0; z-index:35;
+    max-width:520px; margin:0 auto; background:rgba(255,255,255,.97);
+    backdrop-filter:saturate(180%) blur(12px);
+    border-top:1px solid var(--line); display:flex; align-items:stretch;
+    padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+  }
+  .tabbar > button{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;color:#A79C94;font-size:11px;padding:4px 0;min-width:0;
+  }
+  .tabbar > button.on{color:var(--red)}
+  .tabbar svg{width:22px;height:22px}
+  .tabbar .tab-add{padding:0 0 1px}
+  .tabbar .tab-add .add-circle{
+    width:38px;height:38px;border-radius:50%;
+    background:linear-gradient(135deg,#8C1F28,#B03A3A); color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(140,31,40,.32);
+    margin-top:-8px;
+    border:2px solid #fff;
+  }
+  .tabbar .tab-add .add-circle svg{width:20px;height:20px}
+  .tabbar .tab-add span{font-size:11px;color:#A79C94;margin-top:1px}
+
+  /* ===== 统计 ===== */
+  .stats{padding:14px 14px 110px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .kpi{background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:0 1px 3px rgba(60,40,30,.05)}
+  .kpi .k{font-size:11.5px;color:var(--muted)}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--red)}
+  .kpi .v.plain{color:var(--ink)}
+  .block{background:var(--card);border-radius:16px;padding:15px 15px 12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(60,40,30,.05)}
+  .block h3{font-size:13.5px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .block h3::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--red2)}
+  .barrow{display:grid;grid-template-columns:52px 1fr 62px;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}
+  .barrow .bl{color:#6B625C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barr{height:9px;background:#F3EBE5;border-radius:99px;overflow:hidden}
+  .barr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#B03A3A,#D0736B)}
+  .barrow .bv{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .topline{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .topline:last-child{border-bottom:0}
+  .topline .nm{display:flex;align-items:center;gap:8px}
+  .topline .idx{width:18px;height:18px;border-radius:6px;background:#FBEFE9;color:var(--red);font-size:11px;display:flex;align-items:center;justify-content:center}
+  .topline .am{font-weight:600;color:var(--red);font-variant-numeric:tabular-nums}
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #F7F0EC;font-size:13.5px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--muted)}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.7;padding:0 6px 8px}
+
+  /* ===== 设置 ===== */
+  .setgroup{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 3px rgba(60,40,30,.05)}
+  .setitem{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #F6EFEB;font-size:14px}
+  .setitem:last-child{border-bottom:0}
+  .setitem .tt{font-size:13.5px}
+  .setitem .dd{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .setitem .go{color:#C7BCB4;font-size:18px;line-height:1}
+  .switch{width:44px;height:26px;border-radius:99px;background:#E4D9D2;position:relative;transition:.2s;flex:0 0 44px}
+  .switch.on{background:var(--red2)}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on::after{left:21px}
+
+  /* ===== 弹层 ===== */
+  .mask{position:fixed;inset:0;background:rgba(36,26,22,.42);z-index:50;opacity:0;pointer-events:none;transition:.22s}
+  .mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:60;max-width:520px;margin:0 auto;
+    background:var(--card);border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;
+    transform:translateY(102%);transition:transform .28s cubic-bezier(.22,.7,.3,1);
+    padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-h{padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid #F6EFEB}
+  .sheet-h h2{font-size:16px;margin:0;font-weight:600}
+  .sheet-h .x{font-size:13px;color:var(--muted)}
+  .sheet-b{padding:14px 18px 6px}
+  .field{margin-bottom:13px}
+  .field > label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .field input[type=text],.field input[type=number],.field input[type=date],.field textarea{
+    width:100%;border:1px solid var(--line);background:#FCFAF8;border-radius:11px;padding:11px 13px;outline:0;
+  }
+  .field input:focus,.field textarea:focus{border-color:var(--red3);background:#fff}
+  .field.big input{font-size:22px;font-weight:700;letter-spacing:.5px;color:var(--red)}
+  .seg{display:flex;background:#F5EDE8;border-radius:11px;padding:3px;gap:3px}
+  .seg button{flex:1;padding:8px 0;border-radius:9px;font-size:13px;color:#7A6F68}
+  .seg button.on{background:#fff;color:var(--red);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{padding:7px 13px;border-radius:99px;background:#F7F1EC;font-size:13px;color:#6B625C;border:1px solid transparent}
+  .opt.on{background:#FBEAE7;color:var(--red);border-color:#EBC8C2;font-weight:600}
+  .btn{display:block;width:100%;text-align:center;padding:13px;border-radius:13px;font-size:15px;font-weight:600}
+  .btn.primary{background:linear-gradient(135deg,#8C1F28,#B03A3A);color:#fff;box-shadow:0 6px 16px rgba(140,31,40,.24)}
+  .btn.ghost{background:#F5EDE8;color:#7A6F68}
+  .btn.danger{background:#FBEDEC;color:#B42318}
+  .row2{display:flex;gap:10px;margin-top:8px}
+
+  /* 档案页 */
+  .detail-top{text-align:center;padding:6px 0 14px}
+  .detail-top .nm{font-size:17px;font-weight:600}
+  .detail-top .st{font-size:12px;color:var(--muted)}
+  .psum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 4px}
+  .ps{background:#FBF7F4;border-radius:10px;padding:8px 3px;text-align:center}
+  .ps-k{font-size:10.5px;color:#8E857E}
+  .ps-v{font-size:14px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;color:#241F1C}
+  .grp{margin-top:14px}
+  .grp-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8E857E;padding-bottom:6px;border-bottom:1px solid #F3E9E3;margin-bottom:8px}
+  .grp-h span:first-child{font-weight:600;color:#241F1C;font-size:12.5px}
+  .item{background:#FCFAF8;border:1px solid #F2E7E0;border-radius:12px;padding:10px 11px;margin-bottom:8px}
+  .item-h{display:flex;align-items:center;gap:8px}
+  .item-amt{font-size:15px;font-weight:700;color:#8C1F28;font-variant-numeric:tabular-nums}
+  .item-meta{flex:1;font-size:11.5px;color:#8E857E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item-ops{display:flex;gap:6px;flex:0 0 auto}
+  .item-ops button{font-size:11.5px;color:#8E857E;background:#fff;border:1px solid #EFE4DC;border-radius:8px;padding:3px 8px}
+  .item-note{font-size:11.5px;color:#8E857E;margin-top:5px}
+  .item-sub{font-size:11.5px;color:#8E857E;margin-top:7px;padding-top:7px;border-top:1px dashed #F0E5DE}
+
+  /* 锁屏 / toast */
+  .lock{position:fixed;inset:0;z-index:99;background:linear-gradient(160deg,#8C1F28,#5E1219);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:14px;padding:30px}
+  .lock.hide{display:none}
+  .lock .lk-t{font-size:15px;opacity:.85;letter-spacing:2px}
+  .lock input{width:190px;text-align:center;letter-spacing:12px;font-size:24px;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;outline:0}
+  .lock button{padding:11px 34px;border-radius:12px;background:#fff;color:#8C1F28;font-weight:600}
+  .lock .err{font-size:12px;color:#FFD9D3;height:16px}
+  .toast{
+    position:fixed;left:50%;bottom:110px;transform:translate(-50%,10px);z-index:90;
+    background:rgba(36,26,22,.9);color:#fff;font-size:13px;padding:9px 16px;border-radius:99px;
+    opacity:0;pointer-events:none;transition:.2s;white-space:nowrap;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- 锁屏 -->
+<div class="lock hide" id="lock">
+  <div class="lk-t">输入密码</div>
+  <input id="lockInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+  <div class="err" id="lockErr"></div>
+  <button onclick="tryUnlock()">解 锁</button>
+</div>
+
+<header class="appbar"><h1>礼金记账单</h1></header>
+
+<!-- 明细 -->
+<main id="viewList">
+  <div class="hero">
+    <div class="h2col">
+      <div class="hcol"><div class="lab">收礼总额（元）</div><div class="val" id="heroVal">0</div></div>
+      <div class="hdiv"></div>
+      <div class="hcol"><div class="lab">收礼人数（人）</div><div class="val" id="heroPeople">0</div></div>
+      <div class="hdiv"></div>
+      <div class="hcol"><div class="lab">回礼总额（元）</div><div class="val" id="heroBack">0</div></div>
+      <div class="hdiv"></div>
+      <div class="hcol"><div class="lab">回礼人数（人）</div><div class="val" id="heroBackPeople">0</div></div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="搜姓名、关系或备注" oninput="onSearch(this.value)">
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all" onclick="setFilter('all')">全部</button>
+      <button class="chip" data-f="pend" onclick="setFilter('pend')">待回礼</button>
+      <button class="chip" data-f="done" onclick="setFilter('done')">已回清</button>
+      <button class="chip" data-f="owe" onclick="setFilter('owe')">他欠我</button>
+    </div>
+    <div class="sortline">
+      <span id="listTip">共 0 条</span>
+      <button onclick="toggleSort()" id="sortBtn">按金额 ↓</button>
+    </div>
+  </div>
+
+  <div class="list" id="list"></div>
+</main>
+
+<!-- 统计 -->
+<main id="viewStats" style="display:none">
+  <div class="stats">
+    <div class="kpis">
+      <div class="kpi"><div class="k">收礼人数</div><div class="v" id="kPeople">0</div></div>
+      <div class="kpi"><div class="k">收礼总额（元）</div><div class="v" id="kTotal">0</div></div>
+      <div class="kpi"><div class="k">人均（元）</div><div class="v plain" id="kAvg">0</div></div>
+      <div class="kpi"><div class="k">待回礼（元）</div><div class="v" id="kPend" style="color:#B4761F">0</div></div>
+    </div>
+    <div class="block"><h3>礼金档位分布</h3><div id="bandBox"></div></div>
+    <div class="block" id="relBlock"><h3>关系分布</h3><div id="relBox"></div></div>
+    <div class="block"><h3>大额前五</h3><div id="topBox"></div></div>
+    <div class="block">
+      <h3>往来进度</h3>
+      <div class="kv"><span class="k">收礼笔数</span><span id="sNin" style="font-weight:600">0</span></div>
+      <div class="kv"><span class="k">回礼笔数</span><span id="sNout" style="font-weight:600">0</span></div>
+      <div class="kv"><span class="k">收到礼金合计（元）</span><span id="sInAmt" style="font-weight:600">0</span></div>
+      <div class="kv"><span class="k">回礼合计（元）</span><span id="sBackAmt">0</span></div>
+      <div class="kv"><span class="k">我还待回礼（元）</span><span id="sPendAmt" style="color:#B4761F;font-weight:600">0</span></div>
+      <div class="kv"><span class="k">他欠我合计（我送的比收的多）</span><span id="sOver" style="color:#B42318;font-weight:800;font-size:15px">0</span></div>
+    </div>
+  </div>
+</main>
+
+<!-- 设置 -->
+<main id="viewSet" style="display:none">
+  <div class="stats">
+    <div class="setgroup">
+      <div class="setitem" onclick="openPinSheet()">
+        <div><div class="tt">密码锁</div><div class="dd" id="pinDesc">打开应用需输入密码</div></div>
+        <div class="switch" id="pinSwitch" onclick="event.stopPropagation();openPinSheet()"></div>
+      </div>
+      <div class="setitem" onclick="openRecord(0)">
+        <div><div class="tt">新增一条记录</div><div class="dd">随手补记送礼 / 收礼</div></div>
+        <div class="go">›</div>
+      </div>
+      <div class="setitem" onclick="resetSeed()">
+        <div><div class="tt">恢复表格原始数据</div><div class="dd">清空后重新载入《礼尚往来（黄胜刚）》的 158 人</div></div>
+        <div class="go">›</div>
+      </div>
+    </div>
+    <div class="setgroup">
+      <div class="setitem" onclick="exportCSV()">
+        <div><div class="tt">导出表格（CSV）</div><div class="dd">可直接用 Excel / 微信打开</div></div>
+        <div class="go">›</div>
+      </div>
+      <div class="setitem" onclick="exportJSON()">
+        <div><div class="tt">导出备份（JSON）</div><div class="dd">换手机时用来恢复全部数据</div></div>
+        <div class="go">›</div>
+      </div>
+      <div class="setitem" onclick="document.getElementById('importFile').click()">
+        <div><div class="tt">导入备份</div><div class="dd">合并导入，不会覆盖现有记录</div></div>
+        <div class="go">›</div>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+    </div>
+    <div class="setgroup">
+      <div class="setitem" onclick="clearAll()">
+        <div><div class="tt" style="color:#B42318">清空全部数据</div><div class="dd">删除本机所有记录，无法撤销</div></div>
+        <div class="go">›</div>
+      </div>
+    </div>
+    <div class="note">数据只保存在这台设备的浏览器里（localStorage），不上传、不联网、不同步。换手机或清理浏览器数据前，请先导出备份。</div>
+  </div>
+</main>
+
+<!-- 底部栏：明细 | 统计 | 新增 | 设置 -->
+<nav class="tabbar">
+  <button class="on" data-t="list" onclick="setTab('list')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9h9M7.5 13h6"/></svg><span>明细</span>
+  </button>
+
+  <button data-t="stats" onclick="setTab('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M9.5 19V5M15 19v-7M20.5 19v-4"/></svg><span>统计</span>
+  </button>
+
+  <button class="tab-add" onclick="openRecord(0)" aria-label="新增">
+    <span class="add-circle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </span>
+    <span>新增</span>
+  </button>
+
+  <button data-t="set" onclick="setTab('set')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7.5 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.6H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.7 7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3V3a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 16.5 4.7l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5.8z"/></svg><span>设置</span>
+  </button>
+</nav>
+
+<div class="mask" id="mask" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-h"><h2 id="sheetTitle">新增</h2><button class="x" onclick="closeSheet()">关闭</button></div>
+  <div class="sheet-b" id="sheetBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   常量 & 数据层
+   ========================================================= */
+var KEY = 'jili_v4';
+var DB = null;
+
+var SEED = [
+  {"n":"刘万斌","i":100,"b":[],"o":0},
+  {"n":"陈永方","i":100,"b":[],"o":0},
+  {"n":"母次军","i":50,"b":[],"o":0},
+  {"n":"王永发","i":200,"b":[],"o":0},
+  {"n":"贺家喜","i":100,"b":[],"o":0},
+  {"n":"陈昌贵","i":50,"b":[],"o":0},
+  {"n":"刘进伟","i":200,"b":[],"o":0},
+  {"n":"李禄军","i":100,"b":[],"o":0},
+  {"n":"余登远","i":50,"b":[],"o":0},
+  {"n":"徐银高","i":100,"b":[],"o":0},
+
+  {"n":"庞维军","i":100,"b":[],"o":0},
+  {"n":"李禄强","i":100,"b":[],"o":0},
+  {"n":"王康虎","i":100,"b":[],"o":0},
+  {"n":"谢其端","i":200,"b":[],"o":0},
+  {"n":"王永安","i":200,"b":[],"o":0},
+  {"n":"牟小飞","i":100,"b":[],"o":0},
+  {"n":"吴次平","i":100,"b":[],"o":0},
+  {"n":"李光斌","i":50,"b":[],"o":0},
+  {"n":"王天贵","i":400,"b":[],"o":0},
+  {"n":"金九平","i":50,"b":[],"o":0},
+
+  {"n":"丰鹏","i":100,"b":[],"o":0},
+  {"n":"刘群","i":300,"b":[],"o":0},
+  {"n":"唐可乐","i":1000,"b":[],"o":0},
+  {"n":"张永福","i":200,"b":[],"o":0},
+  {"n":"陈正禄","i":200,"b":[],"o":0},
+  {"n":"陈正平","i":100,"b":[],"o":0},
+  {"n":"余登林","i":100,"b":[],"o":0},
+  {"n":"倪家书","i":50,"b":[],"o":0},
+  {"n":"彭显国","i":100,"b":[],"o":0},
+  {"n":"庞贵刚","i":100,"b":[],"o":0},
+
+  {"n":"王天福","i":500,"b":[],"o":0},
+  {"n":"陈其林","i":100,"b":[],"o":0},
+  {"n":"黄胜辉","i":50,"b":[],"o":0},
+  {"n":"杨长军","i":300,"b":[],"o":0},
+  {"n":"何建毅","i":200,"b":[],"o":0},
+  {"n":"李禄中","i":100,"b":[],"o":0},
+  {"n":"余泽明","i":50,"b":[],"o":0},
+  {"n":"余登洪","i":100,"b":[],"o":0},
+  {"n":"李禄国","i":100,"b":[],"o":0},
+  {"n":"李飞","i":200,"b":[],"o":0},
+
+  {"n":"王永国","i":200,"b":[],"o":0},
+  {"n":"赵晋军","i":100,"b":[],"o":0},
+  {"n":"蔡祥波","i":50,"b":[],"o":0},
+  {"n":"蔡祥刚","i":50,"b":[],"o":0},
+  {"n":"李小辉","i":100,"b":[],"o":0},
+  {"n":"杨长俊","i":100,"b":[],"o":0},
+  {"n":"王小江","i":500,"b":[],"o":0},
+  {"n":"吴次帅","i":500,"b":[],"o":0},
+  {"n":"李勇","i":200,"b":[],"o":0},
+  {"n":"刘进军","i":100,"b":[],"o":0},
+
+  {"n":"吴次科","i":100,"b":[],"o":0},
+  {"n":"张国晋","i":100,"b":[],"o":0},
+  {"n":"王永全","i":100,"b":[],"o":0},
+  {"n":"丁小杰","i":100,"b":[],"o":0},
+  {"n":"黄友胜","i":200,"b":[],"o":0},
+  {"n":"倪家华","i":100,"b":[],"o":0},
+  {"n":"刘万友","i":50,"b":[],"o":0},
+  {"n":"陈昌平","i":50,"b":[],"o":0},
+  {"n":"陈永华","i":100,"b":[],"o":0},
+  {"n":"陈明福","i":100,"b":[],"o":0},
+
+  {"n":"金德雍","i":100,"b":[],"o":0},
+  {"n":"刘辉","i":100,"b":[],"o":0},
+  {"n":"张友华","i":100,"b":[],"o":0},
+  {"n":"李维俊","i":50,"b":[],"o":0},
+  {"n":"李正刚","i":50,"b":[],"o":0},
+  {"n":"李禄贵","i":100,"b":[],"o":0},
+  {"n":"李维治","i":50,"b":[],"o":0},
+  {"n":"刘廷峰","i":50,"b":[],"o":0},
+  {"n":"李正辉","i":100,"b":[],"o":0},
+  {"n":"樊小飞","i":100,"b":[],"o":0},
+
+  {"n":"张健","i":100,"b":[],"o":0},
+  {"n":"丰配斌","i":100,"b":[],"o":0},
+  {"n":"黄凯","i":100,"b":[],"o":0},
+  {"n":"黄德胜","i":300,"b":[],"o":0},
+  {"n":"刘万中","i":100,"b":[],"o":0},
+  {"n":"罗秀全","i":100,"b":[],"o":0},
+  {"n":"庞维斌","i":100,"b":[],"o":0},
+  {"n":"梁昌金","i":100,"b":[],"o":0},
+  {"n":"黄碧先","i":50,"b":[],"o":0},
+  {"n":"唐应斌","i":100,"b":[],"o":0},
+
+  {"n":"欧正洪","i":100,"b":[],"o":0},
+  {"n":"吴次学","i":100,"b":[],"o":0},
+  {"n":"李昌贵","i":100,"b":[],"o":0},
+  {"n":"刘官文","i":100,"b":[],"o":0},
+  {"n":"黄胜福","i":200,"b":[],"o":0},
+  {"n":"王正祥","i":200,"b":[],"o":0},
+  {"n":"王正军","i":100,"b":[],"o":0},
+  {"n":"王正强","i":100,"b":[],"o":0},
+  {"n":"吴次斌","i":100,"b":[],"o":0},
+  {"n":"谢邦伟","i":200,"b":[],"o":0},
+
+  {"n":"黄胜高","i":200,"b":[],"o":0},
+  {"n":"吴次辉","i":100,"b":[],"o":0},
+  {"n":"谢发","i":100,"b":[],"o":0},
+  {"n":"严富乾","i":200,"b":[],"o":0},
+  {"n":"吴次刚","i":100,"b":[],"o":0},
+  {"n":"刘闯","i":100,"b":[],"o":0},
+  {"n":"杨安品","i":100,"b":[],"o":0},
+  {"n":"李正强","i":100,"b":[],"o":0},
+  {"n":"王永辉","i":200,"b":[],"o":0},
+  {"n":"彭贵刚","i":50,"b":[],"o":0},
+
+  {"n":"蔡祥坤","i":50,"b":[],"o":0},
+  {"n":"王永华","i":100,"b":[],"o":0},
+  {"n":"罗仕强","i":200,"b":[],"o":0},
+  {"n":"罗仕恒","i":100,"b":[],"o":0},
+  {"n":"杨安华","i":100,"b":[],"o":0},
+  {"n":"罗仕友","i":200,"b":[],"o":0},
+  {"n":"杨春","i":100,"b":[],"o":0},
+  {"n":"余清尧","i":100,"b":[],"o":0},
+  {"n":"罗仕斌","i":200,"b":[],"o":0},
+  {"n":"罗仕海","i":200,"b":[],"o":0},
+
+  {"n":"梁龙凯","i":100,"b":[],"o":0},
+  {"n":"黄胜国","i":200,"b":[],"o":0},
+  {"n":"黄胜全","i":200,"b":[],"o":0},
+  {"n":"梁正江","i":100,"b":[],"o":0},
+  {"n":"袁家富","i":100,"b":[],"o":0},
+  {"n":"熊开军","i":200,"b":[],"o":0},
+  {"n":"张强均","i":100,"b":[],"o":0},
+  {"n":"张次兴","i":100,"b":[],"o":0},
+  {"n":"黄显能","i":100,"b":[],"o":0},
+  {"n":"李光德","i":100,"b":[],"o":0},
+
+  {"n":"吴次祥","i":100,"b":[],"o":0},
+  {"n":"李光银","i":100,"b":[],"o":0},
+  {"n":"李维平","i":100,"b":[],"o":0},
+  {"n":"王中斌","i":100,"b":[],"o":0},
+  {"n":"谢邦德","i":100,"b":[],"o":0},
+  {"n":"倪家高","i":100,"b":[],"o":0},
+  {"n":"赵明月","i":100,"b":[],"o":0},
+  {"n":"陈涛","i":200,"b":[],"o":0},
+  {"n":"王应平","i":200,"b":[],"o":0},
+  {"n":"黄显科","i":100,"b":[],"o":0},
+
+  {"n":"吴次金","i":100,"b":[],"o":0},
+  {"n":"王军","i":100,"b":[],"o":0},
+  {"n":"王勇","i":100,"b":[],"o":0},
+  {"n":"颜华先","i":500,"b":[],"o":0},
+  {"n":"李先富","i":100,"b":[],"o":0},
+  {"n":"李光俊","i":100,"b":[],"o":0},
+  {"n":"王顺银","i":100,"b":[],"o":0},
+  {"n":"陈德进","i":100,"b":[],"o":0},
+  {"n":"杨福生","i":50,"b":[],"o":0},
+  {"n":"王永富","i":50,"b":[],"o":0},
+
+  {"n":"王正桥","i":100,"b":[],"o":0},
+  {"n":"黄胜禄","i":200,"b":[],"o":0},
+  {"n":"熊仕均","i":300,"b":[],"o":0},
+  {"n":"王永学","i":100,"b":[],"o":0},
+  {"n":"李维辉","i":50,"b":[],"o":0},
+  {"n":"陈帅","i":50,"b":[],"o":0},
+  {"n":"李兴龙","i":200,"b":[],"o":0},
+  {"n":"李兴明","i":200,"b":[],"o":0},
+  {"n":"李兴荣","i":100,"b":[],"o":0},
+  {"n":"黎明江","i":100,"b":[],"o":0},
+
+  {"n":"尹老四","i":100,"b":[],"o":0},
+  {"n":"刘文子","i":100,"b":[],"o":0},
+  {"n":"王中全","i":50,"b":[],"o":0},
+  {"n":"胡远航","i":1000,"b":[],"o":0},
+  {"n":"龙登进","i":500,"b":[],"o":0},
+  {"n":"向若强","i":100,"b":[],"o":0},
+  {"n":"刘文超","i":100,"b":[],"o":0},
+  {"n":"吴次中","i":100,"b":[],"o":0},
+  {"n":"谢邦辉","i":100,"b":[],"o":0},
+  {"n":"王正飞","i":100,"b":[],"o":0},
+
+  {"n":"王正刚","i":100,"b":[],"o":0},
+  {"n":"刘万富","i":100,"b":[],"o":0},
+  {"n":"刘万军","i":100,"b":[],"o":0},
+  {"n":"刘万学","i":100,"b":[],"o":0},
+  {"n":"王正涛","i":100,"b":[],"o":0},
+  {"n":"高家福","i":50,"b":[],"o":0},
+  {"n":"张国权","i":100,"b":[],"o":0},
+  {"n":"罗秀强","i":100,"b":[],"o":0},
+  {"n":"赵兴建","i":100,"b":[],"o":0},
+  {"n":"蒋文明","i":100,"b":[],"o":0},
+
+  {"n":"倪光伟","i":100,"b":[],"o":0},
+  {"n":"吴国林","i":100,"b":[],"o":0},
+  {"n":"黎平玖","i":100,"b":[],"o":0},
+  {"n":"黎平洪","i":100,"b":[],"o":0},
+  {"n":"黎平松","i":50,"b":[],"o":0},
+  {"n":"李维福","i":50,"b":[],"o":0},
+  {"n":"王中能","i":50,"b":[],"o":0},
+  {"n":"梁正全","i":100,"b":[],"o":0},
+  {"n":"李禄刚","i":5000,"b":[],"o":0},
+  {"n":"陈阳礼","i":50,"b":[],"o":0},
+
+  {"n":"陈立明","i":100,"b":[],"o":0},
+  {"n":"陈阳义","i":100,"b":[],"o":0},
+  {"n":"陈立刚","i":4000,"b":[],"o":0},
+  {"n":"刘文才","i":3000,"b":[],"o":0},
+  {"n":"颜华平","i":4000,"b":[],"o":0},
+  {"n":"石文招","i":1000,"b":[],"o":0},
+  {"n":"王永明","i":100,"b":[],"o":0},
+  {"n":"王应斌","i":200,"b":[],"o":0}
+];
+
+function uid(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function seedRecords(){
+  var recs = [], k = 0;
+  SEED.forEach(function(x){
+    var amt = Number(x.i || 0);
+    if(amt > 0) recs.push({ id:'s'+(k++), name:x.n, amount:amt, type:'in', relation:'', occasion:'', date:'', note:'', ban:1 });
+    (x.b || []).forEach(function(a){
+      recs.push({ id:'s'+(k++), name:x.n, amount:Number(a), type:'out', relation:'', occasion:'回礼', date:'', note:'', ban:1 });
+    });
+  });
+  return recs;
+}
+function resetSeed(){
+  if(!confirm('用「礼尚往来（黄胜刚）」表格的数据重置？\n当前所有记录会被清空，建议先导出备份。')) return;
+  DB = { records: seedRecords() };
+  saveDB(); renderAll(); toast('已重置为表格数据');
+}
+
+function normRecord(r){
+  return {
+    id:r.id || uid(), name:String(r.name || '').trim(), amount:Number(r.amount || 0),
+    type:r.type === 'out' ? 'out' : 'in', relation:r.relation || '',
+    occasion:r.occasion || '', date:r.date || '', note:r.note || '',
+    ban: Number(r.ban) === 2 ? 2 : 1
+  };
+}
+function normDB(d){
+  var out = [];
+  (d.records || []).forEach(function(r){
+    var rec = normRecord(r);
+    out.push(rec);
+    (r.backs || []).forEach(function(x){
+      out.push({ id:uid(), name:rec.name, amount:Number(x.amount || 0), type:'out',
+        relation:rec.relation || '', occasion:'回礼', date:x.date || '', note:'', ban:1 });
+    });
+  });
+  return { records:out };
+}
+function loadDB(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var d = JSON.parse(raw); if(d && d.records) return normDB(d); }
+  }catch(e){}
+  return { records: seedRecords() };
+}
+function saveDB(){
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); }
+  catch(e){ toast('保存失败，可能空间不足'); }
+}
+
+/* =========================================================
+   工具函数
+   ========================================================= */
+function toNum(v){ var n = Number(v); return isNaN(n) ? 0 : n; }
+function num(v){ return String(toNum(v)); }
+function money(v){ return '¥' + num(v); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+  return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+});}
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+}
+function $(id){ return document.getElementById(id); }
+
+/* =========================================================
+   全局 UI 状态
+   ========================================================= */
+var UI = { tab:'list', filter:'all', q:'', sort:'amount' };
+var CTX = { name:null };
+var FORM = { id:null, type:'in', relation:'', occasion:'', ban:1 };
+var RELS = ['亲戚','朋友','同事','邻居','同学','战友','其他'];
+var OCCS = ['结婚','生日','满月','乔迁','升学','丧事','其他'];
+
+/* =========================================================
+   聚合计算
+   ========================================================= */
+function allRecords(){ return DB.records || []; }
+function inRecords(){ return allRecords().filter(function(r){ return r.type === 'in'; }); }
+function outRecords(){ return allRecords().filter(function(r){ return r.type === 'out'; }); }
+
+function persons(){
+  var map = {}, list = [];
+  allRecords().forEach(function(r){
+    var k = String(r.name || '未命名').trim();
+    if(!map[k]){ map[k] = { name:k, relation:'', items:[] }; list.push(map[k]); }
+    if(!map[k].relation && r.relation) map[k].relation = r.relation;
+    map[k].items.push(r);
+  });
+  list.forEach(function(p){
+    p.inAmt = 0; p.backAmt = 0; p.nIn = 0; p.nOut = 0; p.lastDate = '';
+    p.items.forEach(function(r){
+      var a = toNum(r.amount);
+      if(r.type === 'out'){ p.backAmt += a; p.nOut++; }
+      else { p.inAmt += a; p.nIn++; }
+      if(r.date && r.date > p.lastDate) p.lastDate = r.date;
+    });
+    p.inPend = Math.max(0, p.inAmt - p.backAmt);
+    p.over   = Math.max(0, p.backAmt - p.inAmt);
+    p.total  = p.inAmt;
+  });
+  return list;
+}
+function findPerson(name){
+  var arr = persons();
+  for(var i = 0; i < arr.length; i++){ if(arr[i].name === name) return arr[i]; }
+  return null;
+}
+function findRecord(id){
+  for(var i = 0; i < allRecords().length; i++){ if(allRecords()[i].id === id) return allRecords()[i]; }
+  return null;
+}
+
+function totals(){
+  var total = 0, back = 0, inNames = {}, backNames = {};
+  allRecords().forEach(function(r){
+    var a = toNum(r.amount), k = String(r.name || '').trim();
+    if(r.type === 'in'){ total += a; inNames[k] = 1; }
+    else { back += a; backNames[k] = 1; }
+  });
+  var pend = 0, over = 0;
+  persons().forEach(function(p){ pend += p.inPend; over += p.over; });
+  var people = Object.keys(inNames).length;
+  return {
+    people: people,
+    backPeople: Object.keys(backNames).length,
+    total: total, back: back, pend: pend, over: over,
+    avg: people ? Math.round(total / people) : 0
+  };
+}
+
+function visiblePersons(){
+  var arr = persons();
+  switch(UI.filter){
+    case 'pend': arr = arr.filter(function(p){ return p.inPend > 0; }); break;
+    case 'done': arr = arr.filter(function(p){ return p.inAmt > 0 && p.nOut > 0 && p.inPend <= 0; }); break;
+    case 'owe':  arr = arr.filter(function(p){ return p.over > 0; }); break;
+  }
+  if(UI.q){
+    arr = arr.filter(function(p){
+      var t = p.name + ' ' + p.relation;
+      p.items.forEach(function(r){ t += ' ' + (r.occasion || '') + ' ' + (r.note || ''); });
+      return t.toLowerCase().indexOf(UI.q) >= 0;
+    });
+  }
+  arr.sort(function(a, b){
+    if(UI.sort === 'date'){
+      if(a.lastDate === b.lastDate) return b.total - a.total;
+      if(!a.lastDate) return 1;
+      if(!b.lastDate) return -1;
+      return a.lastDate < b.lastDate ? 1 : -1;
+    }
+    return b.total - a.total;
+  });
+  return arr;
+}
+
+function avaState(p){
+  if(p.over > 0) return { txt:'欠我', cls:'st-debt' };
+  if(p.inAmt > 0 && p.inPend > 0) return { txt:'待回', cls:'st-pend' };
+  if(p.inAmt > 0) return { txt:'回清', cls:'st-done' };
+  return { txt:'回', cls:'st-part' };
+}
+function personStyle(p){
+  var main = p.inAmt > 0 ? money(p.inAmt) : money(p.backAmt);
+  if(p.over > 0) return { cls:' debt', main:money(p.over), big:true, tone:'red' };
+  if(p.inAmt > 0 && p.inPend > 0) return { cls:'', main:main };
+  if(p.inAmt > 0) return { cls:'', main:money(p.inAmt), tone:'green' };
+  return { cls:'', main:main };
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function renderHero(){
+  var t = totals();
+  $('heroVal').textContent = num(t.total);
+  $('heroPeople').textContent = t.people;
+  $('heroBack').textContent = num(t.back);
+  $('heroBackPeople').textContent = t.backPeople;
+}
+
+function renderList(){
+  renderHero();
+
+  var arr = visiblePersons();
+  var nin = 0, nout = 0;
+  arr.forEach(function(p){
+    p.items.forEach(function(r){ if(r.type === 'out') nout++; else nin++; });
+  });
+  $('listTip').textContent = '共 ' + arr.length + ' 人 · 收 ' + nin + ' 笔 · 回 ' + nout + ' 笔';
+
+  var box = $('list');
+  if(!arr.length){
+    box.innerHTML = '<div class="empty">还没有记录<br>点底部「＋」记一笔</div>';
+    return;
+  }
+  box.innerHTML = arr.map(function(p){
+    var s = personStyle(p), st = avaState(p), meta = [];
+    if(UI.filter !== 'owe' && p.inAmt) meta.push('收' + num(p.inAmt));
+    if(p.backAmt) meta.push('回' + num(p.backAmt));
+    if(p.nIn && p.nOut) meta.push('收' + p.nIn + '笔 回' + p.nOut + '笔');
+    else if(p.nIn) meta.push('收' + p.nIn + '笔');
+    else if(p.nOut) meta.push('回' + p.nOut + '笔');
+
+    var amtCls = 'amt' + (s.tone === 'green' ? ' green' : (s.cls ? ' debt' : '')) + (s.big ? ' big' : '');
+    return '<div class="rec' + (s.cls || '') + '" onclick="openPerson(\'' + encodeURIComponent(p.name) + '\')">'
+      + '<div class="ava ' + st.cls + '">' + st.txt + '</div>'
+      + '<div class="mid"><div class="name"><span>' + esc(p.name) + '</span></div>'
+      + '<div class="meta">' + esc(meta.join(' · ')) + '</div></div>'
+      + '<div class="right"><div class="' + amtCls + '">' + s.main + '</div></div></div>';
+  }).join('');
+}
+
+function renderStats(){
+  var t = totals();
+  $('kPeople').textContent = t.people;
+  $('kTotal').textContent = num(t.total);
+  $('kAvg').textContent = num(t.avg);
+  $('kPend').textContent = num(t.pend);
+
+  var inr = inRecords();
+
+  var bandMap = {};
+  inr.forEach(function(r){ var a = toNum(r.amount); bandMap[a] = (bandMap[a] || 0) + 1; });
+  var bands = Object.keys(bandMap).map(function(k){ return { amt:Number(k), n:bandMap[k] }; }).sort(function(a, b){ return a.amt - b.amt; });
+  var maxBand = bands.reduce(function(m, x){ return Math.max(m, x.n); }, 1);
+  $('bandBox').innerHTML = bands.map(function(x){
+    var pct = Math.max(x.n / maxBand * 100, 2.2).toFixed(1);
+    var share = t.people ? (x.n / t.people * 100).toFixed(1) : 0;
+    return '<div class="barrow"><span class="bl">' + num(x.amt) + '元</span>'
+      + '<div class="barr"><i style="width:' + pct + '%"></i></div>'
+      + '<span class="bv">' + x.n + ' 人 ' + share + '%</span></div>';
+  }).join('') || '<div class="note">暂无数据</div>';
+
+  var relMap = {};
+  inr.forEach(function(r){ var k = r.relation || '未分类'; relMap[k] = (relMap[k] || 0) + 1; });
+  var rels = Object.keys(relMap).map(function(k){ return { k:k, n:relMap[k] }; }).sort(function(a, b){ return b.n - a.n; });
+  var maxRel = rels.reduce(function(m, x){ return Math.max(m, x.n); }, 1);
+  var onlyDefault = rels.length <= 1 && (!rels[0] || rels[0].k === '未分类');
+  $('relBlock').style.display = onlyDefault ? 'none' : '';
+  $('relBox').innerHTML = rels.map(function(x){
+    var pct = Math.max(x.n / maxRel * 100, 2.2).toFixed(1);
+    return '<div class="barrow"><span class="bl">' + esc(x.k) + '</span>'
+      + '<div class="barr"><i style="width:' + pct + '%"></i></div>'
+      + '<span class="bv">' + x.n + ' 人</span></div>';
+  }).join('') || '<div class="note">暂无数据</div>';
+
+  var top5 = inr.slice().sort(function(a, b){ return toNum(b.amount) - toNum(a.amount); }).slice(0, 5);
+  $('topBox').innerHTML = top5.map(function(r, i){
+    return '<div class="topline"><span class="nm"><span class="idx">' + (i + 1) + '</span>' + esc(r.name) + '</span>'
+      + '<span class="am">' + money(r.amount) + '</span></div>';
+  }).join('') || '<div class="note">暂无数据</div>';
+
+  $('sNin').textContent = inRecords().length + ' 笔';
+  $('sNout').textContent = outRecords().length + ' 笔';
+  $('sInAmt').textContent = num(t.total);
+  $('sBackAmt').textContent = num(t.back);
+  $('sPendAmt').textContent = num(t.pend);
+  $('sOver').textContent = num(t.over);
+}
+
+function renderPin(){
+  var pin = localStorage.getItem('jili_pin');
+  var sw = $('pinSwitch');
+  if(sw) sw.classList.toggle('on', !!pin);
+  var pd = $('pinDesc');
+  if(pd) pd.textContent = pin ? '已开启，可修改或关闭' : '开启后打开应用需输入密码';
+}
+
+function renderAll(){ renderList(); renderStats(); renderPin(); }
+
+/* =========================================================
+   视图切换 & 筛选
+   ========================================================= */
+function setTab(t){
+  UI.tab = t;
+  $('viewList').style.display  = t === 'list' ? '' : 'none';
+  $('viewStats').style.display = t === 'stats' ? '' : 'none';
+  $('viewSet').style.display   = t === 'set' ? '' : 'none';
+  Array.prototype.forEach.call(document.querySelectorAll('.tabbar > button[data-t]'), function(b){
+    b.classList.toggle('on', b.getAttribute('data-t') === t);
+  });
+  window.scrollTo(0, 0);
+  if(t === 'list') renderList();
+  else if(t === 'stats') renderStats();
+  else renderPin();
+}
+
+function onSearch(v){ UI.q = v.trim().toLowerCase(); renderList(); }
+function setFilter(f){
+  UI.filter = f;
+  Array.prototype.forEach.call(document.querySelectorAll('#chips .chip'), function(c){
+    c.classList.toggle('on', c.getAttribute('data-f') === f);
+  });
+  renderList();
+}
+function toggleSort(){
+  UI.sort = UI.sort === 'amount' ? 'date' : 'amount';
+  $('sortBtn').textContent = UI.sort === 'amount' ? '按金额 ↓' : '按时间 ↓';
+  renderList();
+}
+
+/* =========================================================
+   弹层
+   ========================================================= */
+function openSheet(title, html){
+  $('sheetTitle').textContent = title;
+  $('sheetBody').innerHTML = html;
+  $('mask').classList.add('on');
+  $('sheet').classList.add('on');
+}
+function closeSheet(){
+  $('mask').classList.remove('on');
+  $('sheet').classList.remove('on');
+  CTX.name = null;
+}
+
+/* =========================================================
+   新增 / 编辑
+   ========================================================= */
+function openRecord(id, pre){
+  var r = id ? findRecord(id) : null;
+  if(id === 0) r = null;
+  pre = pre || {};
+  FORM = {
+    id: r ? r.id : null,
+    type: r ? r.type : (pre.type || 'in'),
+    ban: r ? (Number(r.ban) === 2 ? 2 : 1) : (Number(pre.ban) === 2 ? 2 : 1),
+    relation: r ? (r.relation || '') : '',
+    occasion: r ? (r.occasion || '') : ''
+  };
+  var nameVal = r ? r.name : (pre.name || '');
+  var today = new Date().toISOString().slice(0, 10);
+  var html =
+    '<div class="field"><label>姓名</label><input id="fName" type="text" placeholder="对方称呼" value="' + esc(nameVal) + '"></div>'
+  + '<div class="field big"><label>金额（元）</label><input id="fAmt" type="number" inputmode="decimal" placeholder="0" value="' + (r ? r.amount : '') + '"></div>'
+  + '<div class="field"><label>类型</label><div class="seg" id="segType">'
+  +   '<button class="' + (FORM.type === 'in' ? 'on' : '') + '" data-v="in" onclick="pickType(\'in\')">收礼</button>'
+  +   '<button class="' + (FORM.type === 'out' ? 'on' : '') + '" data-v="out" onclick="pickType(\'out\')">随礼</button>'
+  + '</div><div class="note" id="typeTip" style="padding:0 0 4px"></div></div>'
+  + '<div class="field"><label>关系</label><div class="opts" id="optRel">' + RELS.map(function(x){
+      return '<button class="opt ' + (FORM.relation === x ? 'on' : '') + '" data-v="' + x + '" onclick="pickRel(\'' + x + '\')">' + x + '</button>';
+    }).join('') + '</div></div>'
+  + '<div class="field"><label>事由</label><div class="opts" id="optOcc">' + OCCS.map(function(x){
+      return '<button class="opt ' + (FORM.occasion === x ? 'on' : '') + '" data-v="' + x + '" onclick="pickOcc(\'' + x + '\')">' + x + '</button>';
+    }).join('') + '</div></div>'
+  + '<div class="field"><label>日期</label><input id="fDate" type="date" value="' + (r && r.date ? r.date : today) + '"></div>'
+  + '<div class="field"><label>备注</label><textarea id="fNote" rows="2" placeholder="随手记一句（可不填）">' + esc(r ? r.note : '') + '</textarea></div>'
+  + '<button class="btn primary" onclick="saveRecord()">保存</button><div style="height:10px"></div>';
+  openSheet(r ? '编辑记录' : '新增记录', html);
+  updateTypeTip();
+}
+function pickType(v){
+  FORM.type = v;
+  Array.prototype.forEach.call(document.querySelectorAll('#segType button'), function(b){
+    b.classList.toggle('on', b.getAttribute('data-v') === v);
+  });
+  updateTypeTip();
+}
+function updateTypeTip(){
+  var tip = $('typeTip'); if(!tip) return;
+  tip.innerHTML = FORM.type === 'out'
+    ? '我送出去的礼（含回礼）→ 单记一笔，会抵掉这个人待回的礼金'
+    : '别人给我的礼金 → 计入「待回礼」，记了随礼后自动变成已回清';
+}
+function pickRel(v){
+  FORM.relation = FORM.relation === v ? '' : v;
+  Array.prototype.forEach.call(document.querySelectorAll('#optRel .opt'), function(b){
+    b.classList.toggle('on', b.getAttribute('data-v') === FORM.relation);
+  });
+}
+function pickOcc(v){
+  FORM.occasion = FORM.occasion === v ? '' : v;
+  Array.prototype.forEach.call(document.querySelectorAll('#optOcc .opt'), function(b){
+    b.classList.toggle('on', b.getAttribute('data-v') === FORM.occasion);
+  });
+}
+function saveRecord(){
+  var name = $('fName').value.trim();
+  var amt = parseFloat($('fAmt').value);
+  if(!name){ toast('请填写姓名'); return; }
+  if(!(amt > 0)){ toast('请填写金额'); return; }
+  var date = $('fDate').value || '';
+  var note = $('fNote').value.trim();
+
+  if(FORM.id){
+    var r = findRecord(FORM.id);
+    if(r){
+      r.name = name; r.amount = amt; r.type = FORM.type;
+      r.relation = FORM.relation; r.occasion = FORM.occasion;
+      r.date = date; r.note = note; r.ban = FORM.ban;
+    }
+  }else{
+    UI.sort = 'date';
+    $('sortBtn').textContent = '按时间 ↓';
+    DB.records.unshift({
+      id: uid(), name:name, amount:amt, type:FORM.type,
+      relation:FORM.relation, occasion:FORM.occasion, date:date, note:note, ban:FORM.ban
+    });
+  }
+  var wasPerson = !!CTX.name;
+  saveDB();
+  CTX.name = wasPerson ? name : null;
+  renderAll();
+  if(wasPerson) reopenPerson(); else closeSheet();
+  toast('已保存');
+}
+
+/* =========================================================
+   某人档案
+   ========================================================= */
+function openPerson(nameEnc){
+  var name = decodeURIComponent(nameEnc);
+  CTX.name = name;
+  var p = findPerson(name);
+  if(!p){ closeSheet(); return; }
+  var nmQ = encodeURIComponent(name);
+
+  var html =
+    '<div class="detail-top"><div class="nm">' + esc(name) + '</div>'
+  + '<div class="st">' + esc(p.relation || '未设关系')
+  + ' · 收礼 ' + p.nIn + ' 笔 · 回礼 ' + p.nOut + ' 笔</div></div>'
+  + '<div class="psum" style="grid-template-columns:repeat(3,1fr)">'
+  +   '<div class="ps"><div class="ps-k">收到</div><div class="ps-v">' + num(p.inAmt) + '</div></div>'
+  +   '<div class="ps"><div class="ps-k">我送出</div><div class="ps-v">' + num(p.backAmt) + '</div></div>'
+  +   '<div class="ps"><div class="ps-k">待回</div><div class="ps-v" style="color:' + (p.inPend > 0 ? '#B4761F' : '#2F7A5C') + '">' + num(p.inPend) + '</div></div>'
+  + '</div>'
+  + itemList(p)
+  + '<div class="row2" style="margin-top:12px">'
+  +   '<button class="btn ghost" onclick="openRecord(0,{name:\'' + esc(name) + '\',type:\'in\'})">＋ 记一笔收礼</button>'
+  +   '<button class="btn ghost" onclick="openRecord(0,{name:\'' + esc(name) + '\',type:\'out\'})">＋ 记一笔随礼</button>'
+  + '</div>'
+  + '<div style="height:10px"></div>'
+  + '<button class="btn danger" onclick="delPerson(\'' + nmQ + '\')">删除此人的全部记录</button>'
+  + '<div style="height:10px"></div>';
+  openSheet('往来档案', html);
+}
+
+function itemList(p){
+  var list = p.items.slice().sort(function(a, b){
+    if(a.date === b.date) return 0;
+    if(!a.date) return 1;
+    if(!b.date) return -1;
+    return a.date < b.date ? 1 : -1;
+  });
+  var tin = 0, tout = 0;
+  list.forEach(function(r){ if(r.type === 'out') tout += toNum(r.amount); else tin += toNum(r.amount); });
+
+  var h = '<div class="grp"><div class="grp-h"><span>礼金往来</span><span>收到 ' + num(tin) + ' · 送出 ' + num(tout) + '</span></div>';
+  if(!list.length) h += '<div class="note" style="padding:2px 0 6px">还没有，点下面按钮记一笔</div>';
+
+  list.forEach(function(r){
+    var isOut = r.type === 'out';
+    h += '<div class="item"><div class="item-h">'
+      + '<span class="item-amt"' + (isOut ? ' style="color:#4A6B8A"' : '') + '>' + money(r.amount) + '</span>'
+      + '<span class="item-meta">' + esc([isOut ? '随礼' : '收礼', r.occasion || '未设事由', r.date || '未记日期'].join(' · ')) + '</span>'
+      + '<span class="item-ops">'
+      +   '<button onclick="openRecord(\'' + r.id + '\')">改</button>'
+      +   '<button onclick="delOne(\'' + r.id + '\')">删</button>'
+      + '</span></div>';
+    if(r.note) h += '<div class="item-note">' + esc(r.note) + '</div>';
+    if(!isOut){
+      h += '<div class="item-sub">' + (p.inPend > 0
+        ? '<span style="color:#B4761F">待回 ' + money(p.inPend) + '</span>'
+        : '<span style="color:#2F7A5C">已回清</span>') + '</div>';
+    }
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function reopenPerson(){
+  if(!CTX.name){ closeSheet(); return; }
+  if(!findPerson(CTX.name)){ closeSheet(); return; }
+  openPerson(encodeURIComponent(CTX.name));
+}
+function delOne(id){
+  if(!confirm('删除这一笔？')) return;
+  DB.records = allRecords().filter(function(r){ return r.id !== id; });
+  saveDB(); renderAll(); reopenPerson(); toast('已删除');
+}
+function delPerson(nameEnc){
+  var name = decodeURIComponent(nameEnc);
+  var pp = findPerson(name);
+  if(!confirm('删除「' + name + '」的全部 ' + (pp ? pp.items.length : 0) + ' 笔记录？')) return;
+  DB.records = allRecords().filter(function(r){ return String(r.name || '').trim() !== name; });
+  CTX.name = null;
+  saveDB(); closeSheet(); renderAll(); toast('已删除');
+}
+
+/* =========================================================
+   导入导出
+   ========================================================= */
+function download(name, text, type){
+  try{
+    var blob = new Blob(['\ufeff' + text], { type: type || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('已导出：' + name);
+  }catch(e){ toast('当前环境不支持下载'); }
+}
+function exportCSV(){
+  var rows = [['姓名','金额','类型','关系','事由','日期','备注']];
+  allRecords().forEach(function(r){
+    rows.push([r.name, r.amount, r.type === 'out' ? '我送出的' : '收礼',
+      r.relation || '', r.occasion || '', r.date || '', r.note || '']);
+  });
+  var csv = rows.map(function(row){
+    return row.map(function(c){
+      var s = String(c == null ? '' : c);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',');
+  }).join('\n');
+  download('礼金记账单_' + new Date().toISOString().slice(0,10) + '.csv', csv, 'text/csv;charset=utf-8');
+}
+function exportJSON(){
+  download('礼金记账单备份_' + new Date().toISOString().slice(0,10) + '.json',
+    JSON.stringify({ v:1, exportedAt:new Date().toISOString(), records:DB.records }, null, 1),
+    'application/json');
+}
+function importJSON(input){
+  var f = input.files && input.files[0];
+  if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try{
+      var d = JSON.parse(rd.result);
+      var list = Array.isArray(d) ? d : (d.records || []);
+      if(!list.length){ toast('文件里没有记录'); return; }
+      var exist = {};
+      allRecords().forEach(function(r){ exist[r.id] = 1; });
+      var n = 0;
+      list.forEach(function(r){
+        if(exist[r.id]) return;
+        DB.records.push(normRecord(r));
+        (r.backs || []).forEach(function(x){
+          DB.records.push({ id:uid(), name:r.name || '', amount:Number(x.amount || 0), type:'out',
+            relation:r.relation || '', occasion:'回礼', date:x.date || '', note:'', ban:1 });
+        });
+        n++;
+      });
+      saveDB(); renderAll(); toast('已导入 ' + n + ' 条');
+    }catch(e){ toast('文件格式不对'); }
+    input.value = '';
+  };
+  rd.readAsText(f, 'utf-8');
+}
+function clearAll(){
+  if(!confirm('清空全部记录？此操作不可恢复，建议先导出备份。')) return;
+  if(!confirm('再确认一次：真的要清空吗？')) return;
+  DB = { records: [] };
+  saveDB(); renderAll(); toast('已清空');
+}
+
+/* =========================================================
+   密码锁
+   ========================================================= */
+function hashPin(s){
+  var h = 5381;
+  for(var i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; }
+  return 'h' + h.toString(36);
+}
+function openPinSheet(){
+  var pin = localStorage.getItem('jili_pin');
+  if(pin){
+    openSheet('密码设置', '<div class="note">当前已开启密码锁。关闭后打开应用不再需要输入密码。</div>'
+      + '<button class="btn ghost" onclick="askChangePin()">修改密码</button><div style="height:10px"></div>'
+      + '<button class="btn danger" onclick="disablePin()">关闭密码锁</button><div style="height:10px"></div>');
+  }else{
+    openSheet('设置密码', '<div class="field"><label>输入 4–6 位数字密码</label>'
+      + '<input id="pinNew" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>'
+      + '<div class="field"><label>再输一次</label>'
+      + '<input id="pinNew2" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>'
+      + '<button class="btn primary" onclick="savePin()">开启密码锁</button><div style="height:10px"></div>');
+  }
+}
+function askChangePin(){
+  openSheet('修改密码', '<div class="field"><label>原密码</label><input id="pinOld" type="password" inputmode="numeric" maxlength="6"></div>'
+    + '<div class="field"><label>新密码</label><input id="pinNew" type="password" inputmode="numeric" maxlength="6"></div>'
+    + '<button class="btn primary" onclick="changePin()">保存</button><div style="height:10px"></div>');
+}
+function savePin(){
+  var a = $('pinNew').value, b = $('pinNew2').value;
+  if(!/^\d{4,6}$/.test(a)){ toast('请输入 4–6 位数字'); return; }
+  if(a !== b){ toast('两次输入不一致'); return; }
+  localStorage.setItem('jili_pin', hashPin(a));
+  closeSheet(); renderPin(); toast('密码锁已开启');
+}
+function changePin(){
+  var o = $('pinOld').value, n = $('pinNew').value;
+  if(hashPin(o) !== localStorage.getItem('jili_pin')){ toast('原密码不对'); return; }
+  if(!/^\d{4,6}$/.test(n)){ toast('新密码需 4–6 位数字'); return; }
+  localStorage.setItem('jili_pin', hashPin(n));
+  closeSheet(); renderPin(); toast('密码已修改');
+}
+function disablePin(){
+  openSheet('关闭密码锁', '<div class="field"><label>输入当前密码</label><input id="pinOff" type="password" inputmode="numeric" maxlength="6"></div>'
+    + '<button class="btn danger" onclick="doDisablePin()">确认关闭</button><div style="height:10px"></div>');
+}
+function doDisablePin(){
+  var v = $('pinOff').value;
+  if(hashPin(v) !== localStorage.getItem('jili_pin')){ toast('密码不对'); return; }
+  localStorage.removeItem('jili_pin');
+  closeSheet(); renderPin(); toast('已关闭密码锁');
+}
+function tryUnlock(){
+  var v = $('lockInput').value;
+  if(hashPin(v) === localStorage.getItem('jili_pin')){
+    $('lock').classList.add('hide');
+    $('lockInput').value = '';
+  }else{
+    $('lockErr').textContent = '密码不对，再试一次';
+    $('lockInput').value = '';
+  }
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+(function init(){
+  try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); }
+  catch(e){ /* 无法写入 localStorage 时仍可只读使用 */ }
+  DB = loadDB();
+  saveDB();
+  if(localStorage.getItem('jili_pin')){
+    $('lock').classList.remove('hide');
+    setTimeout(function(){ $('lockInput').focus(); }, 200);
+  }
+  setTab('list');
+})();
+</script>
+
+<!-- PWA Service Worker 注册 -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./service-worker.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
